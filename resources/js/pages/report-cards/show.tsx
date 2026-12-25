@@ -34,6 +34,7 @@ export default function ReportCardShow({
 
     const [reopenModal, setReopenModal] = useState(false);
     const [revisionNotes, setRevisionNotes] = useState('');
+    const [mobileTab, setMobileTab] = useState<'preview' | 'download'>('preview');
 
     const detailForm = useForm({
         promotion_status: reportCard.promotion_status ?? 'belum_ditentukan',
@@ -53,9 +54,94 @@ export default function ReportCardShow({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Rapor - ${reportCard.student?.name}`} />
 
-            <div className="mx-auto max-w-4xl space-y-5">
+            <div className="-mx-4 -mt-4 min-h-[calc(100vh-7rem)] bg-[#0B57D0] md:mx-0 md:mt-0 md:min-h-0 md:bg-transparent">
+                <div className="mx-auto max-w-4xl space-y-4 rounded-t-[24px] bg-[#F4F7FC] px-4 pt-4 pb-6 md:space-y-5 md:rounded-none md:bg-transparent md:p-0 dark:bg-slate-950">
+                {/* Mobile Android Pill Tabs (Preview | Download) */}
+                <div className="grid grid-cols-2 rounded-xl bg-slate-200/60 p-1 md:hidden dark:bg-slate-900">
+                    <button
+                        type="button"
+                        onClick={() => setMobileTab('preview')}
+                        className={`rounded-lg py-2 text-xs font-bold transition ${
+                            mobileTab === 'preview' ? 'border-b-2 border-[#0B57D0] bg-white text-[#0B57D0] shadow-2xs' : 'text-slate-500'
+                        }`}
+                    >
+                        Preview
+                    </button>
+                    <a
+                        href={`/report-cards/${reportCard.id}/pdf`}
+                        onClick={() => setMobileTab('download')}
+                        className={`rounded-lg py-2 text-center text-xs font-bold transition ${
+                            mobileTab === 'download' ? 'border-b-2 border-[#0B57D0] bg-white text-[#0B57D0] shadow-2xs' : 'text-slate-500'
+                        }`}
+                    >
+                        Download
+                    </a>
+                </div>
+
+                {/* Mobile Compact Rapor Document Card */}
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-[0_2px_12px_rgba(15,41,74,0.06)] md:hidden">
+                    <div className="flex items-center gap-3 border-b border-slate-200 pb-3">
+                        <img src="/images/logo-tutwuri.jpg" alt="Logo" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
+                        <div className="flex-1 text-center">
+                            <p className="text-[10px] font-bold uppercase text-slate-600">Sistem Penilaian Digital</p>
+                            <p className="text-xs font-extrabold uppercase text-slate-900">{school?.name}</p>
+                            <p className="text-[9px] text-slate-500">NPSN: {school?.npsn} • {school?.city}</p>
+                        </div>
+                    </div>
+
+                    <p className="my-3 text-center text-sm font-extrabold uppercase tracking-wide text-slate-900">RAPOR PESERTA DIDIK</p>
+
+                    <div className="mb-3 space-y-0.5 text-[11px]">
+                        <p><span className="inline-block w-24 text-slate-500">Nama</span>: <strong>{reportCard.student?.name}</strong></p>
+                        <p><span className="inline-block w-24 text-slate-500">NIS</span>: {reportCard.student?.nis}</p>
+                        <p><span className="inline-block w-24 text-slate-500">NISN</span>: {reportCard.student?.nisn || '-'}</p>
+                        <p><span className="inline-block w-24 text-slate-500">Kelas</span>: {reportCard.classroom?.name}</p>
+                        <p><span className="inline-block w-24 text-slate-500">Tahun Ajaran</span>: {reportCard.school_year?.name}</p>
+                        <p><span className="inline-block w-24 text-slate-500">Semester</span>: {reportCard.semester?.semester_number} ({reportCard.semester?.name})</p>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                        <table className="mb-4 w-full border-collapse border border-slate-300 text-[10px]">
+                            <thead className="bg-slate-50 text-slate-800">
+                                <tr>
+                                    <th className="border border-slate-300 px-1.5 py-1.5 text-center">No</th>
+                                    <th className="border border-slate-300 px-2 py-1.5 text-left">Mata Pelajaran</th>
+                                    <th className="border border-slate-300 px-1.5 py-1.5 text-center">Nilai</th>
+                                    <th className="border border-slate-300 px-2 py-1.5 text-left">Deskripsi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {(reportCard.subjects ?? []).map((sub: any, idx: number) => {
+                                    const descLabel = sub.predicate === 'A' ? 'Sangat Baik' : sub.predicate === 'B' ? 'Baik' : sub.predicate === 'C' ? 'Cukup' : 'Kurang';
+                                    return (
+                                        <tr key={sub.id}>
+                                            <td className="border border-slate-300 px-1.5 py-1 text-center">{idx + 1}</td>
+                                            <td className="border border-slate-300 px-2 py-1 font-medium">{sub.subject_name}</td>
+                                            <td className="border border-slate-300 px-1.5 py-1 text-center font-bold">{sub.final_score ?? '-'}</td>
+                                            <td className="border border-slate-300 px-2 py-1">{descLabel}</td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div className="flex items-end justify-between gap-2 pt-2 text-[10px]">
+                        <div className="text-center">
+                            <img src={qrSvg} alt="QR Verifikasi" className="h-20 w-20" />
+                        </div>
+                        <div className="text-left">
+                            <p>{reportCard.issued_place}, {reportCard.issued_date?.slice(0, 10)}</p>
+                            <p>Kepala Sekolah</p>
+                            <div className="h-10" />
+                            <p className="font-bold">{reportCard.principal_name || school?.principal_name}</p>
+                            <p className="text-[9px] text-slate-500">NIP. {reportCard.principal_nip || school?.principal_nip}</p>
+                        </div>
+                    </div>
+                </div>
+
                 {/* Action Toolbar (Hidden when printing) */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 print:hidden dark:border-slate-800 dark:bg-slate-900">
+                <div className="hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:flex print:hidden dark:border-slate-800 dark:bg-slate-900">
                     <div className="flex items-center gap-2">
                         <Badge className={reportCard.is_locked ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}>
                             {reportCard.is_locked ? <Lock className="mr-1 h-3.5 w-3.5" /> : null}
@@ -95,8 +181,8 @@ export default function ReportCardShow({
                     </div>
                 </div>
 
-                {/* Formal Rapor Document Sheet */}
-                <div className="rounded-2xl border border-slate-300 bg-white p-6 text-slate-900 shadow-sm md:p-10 print:border-0 print:p-0 print:shadow-none">
+                {/* Formal Rapor Document Sheet (Desktop) */}
+                <div className="hidden rounded-2xl border border-slate-300 bg-white p-6 text-slate-900 shadow-sm md:block md:p-10 print:block print:border-0 print:p-0 print:shadow-none">
                     {/* Kop Sekolah */}
                     <div className="border-b-4 border-double border-blue-900 pb-4 text-center">
                         <h1 className="text-xl font-bold uppercase tracking-wide text-blue-950">{school?.name}</h1>
@@ -283,6 +369,7 @@ export default function ReportCardShow({
                         </div>
                     </form>
                 )}
+                </div>
             </div>
 
             <Dialog open={reopenModal} onOpenChange={setReopenModal}>

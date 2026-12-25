@@ -29,6 +29,9 @@ Route::get('/verify/{code}', [ReportCardController::class, 'verify'])->name('rep
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('students/{student}', [StudentController::class, 'show'])->name('students.show');
+    Route::get('students/{student}/grades', [StudentController::class, 'grades'])->name('students.grades');
+    Route::get('students/{student}/report-card', [StudentController::class, 'reportCard'])->name('students.report-card');
 
     // Notifications
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
@@ -101,7 +104,29 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
     });
 
-    // Academic (Attendance & Homeroom)
+    // Academic Hub & Modules (Attendance & Homeroom)
+    Route::get('academic', function (\Illuminate\Http\Request $request) {
+        $user = $request->user();
+        $schoolId = $user->school_id ?: 1;
+        $activeYear = \App\Models\SchoolYear::where('school_id', $schoolId)->where('is_active', true)->first();
+        $activeSemester = $activeYear
+            ? \App\Models\Semester::where('school_year_id', $activeYear->id)->where('is_active', true)->first()
+            : null;
+
+        $gradesFinal = \App\Models\Grade::when($activeSemester, fn ($q) => $q->where('semester_id', $activeSemester->id))
+            ->where('status', 'final')->count();
+        $gradesTotal = \App\Models\Grade::when($activeSemester, fn ($q) => $q->where('semester_id', $activeSemester->id))->count();
+
+        return \Inertia\Inertia::render('academic/index', [
+            'stats' => [
+                'classroomsCount' => \App\Models\Classroom::where('school_id', $schoolId)
+                    ->when($activeYear, fn ($q) => $q->where('school_year_id', $activeYear->id))->count(),
+                'subjectsCount' => \App\Models\Subject::where('school_id', $schoolId)->where('is_active', true)->count(),
+                'gradeCompletionRate' => $gradesTotal > 0 ? round(($gradesFinal / $gradesTotal) * 100, 2) : 0,
+            ],
+        ]);
+    })->name('academic.index');
+
     Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
     Route::post('attendance/bulk', [AttendanceController::class, 'storeBulk'])
         ->middleware('role:super_admin,admin_sekolah,wali_kelas')

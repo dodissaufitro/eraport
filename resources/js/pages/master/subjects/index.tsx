@@ -130,7 +130,7 @@ export default function SubjectsIndex({
                     <Button type="submit" variant="outline"><Search className="h-4 w-4" /></Button>
                 </form>
 
-                <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white md:block dark:border-slate-800 dark:bg-slate-900">
                     <table className="w-full text-left text-sm">
                         <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800/60">
                             <tr>
@@ -159,6 +159,25 @@ export default function SubjectsIndex({
                 </div>
 
                 <Pagination links={subjects.links} />
+
+                {/* Android Mobile Card List */}
+                <div className="space-y-3 md:hidden">
+                    {subjects.data.map((s) => (
+                        <div key={s.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                            <div className="flex items-start justify-between gap-2">
+                                <div>
+                                    <span className="text-xs font-bold text-[#155EEF]">{s.code} • {s.category}</span>
+                                    <p className="font-bold text-slate-900 dark:text-white">{s.name}</p>
+                                    <p className="text-xs text-slate-500">KKM: {s.kkm}</p>
+                                </div>
+                                <div className="flex gap-1">
+                                    <Button size="sm" variant="ghost" onClick={() => openEdit(s)}><Edit className="h-4 w-4" /></Button>
+                                    <Button size="sm" variant="ghost" className="text-rose-600" onClick={() => setDeleteTarget(s)}><Trash2 className="h-4 w-4" /></Button>
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
 
                 {/* Guru Pengampu List */}
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">

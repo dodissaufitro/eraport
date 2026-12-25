@@ -7,8 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { PaginatedData, type BreadcrumbItem } from '@/types';
-import { Head, router, useForm } from '@inertiajs/react';
-import { Download, Edit, Plus, Search, Trash2, Upload } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { ChevronRight, Download, Edit, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -100,41 +100,63 @@ export default function StudentsIndex({
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Data Siswa" />
-            <div className="space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h1 className="text-xl font-bold text-slate-900 dark:text-white">Data Siswa</h1>
-                        <p className="text-xs text-slate-500">Kelola biodata siswa, penempatan kelas, dan import Excel</p>
+            <div className="-mx-4 -mt-4 min-h-[calc(100vh-7rem)] bg-[#0B57D0] md:mx-0 md:mt-0 md:min-h-0 md:bg-transparent">
+                <div className="min-h-[calc(100vh-7rem)] space-y-4 rounded-t-[24px] bg-[#F4F7FC] px-4 pt-4 pb-6 md:min-h-0 md:space-y-5 md:rounded-none md:bg-transparent md:p-0 dark:bg-slate-950">
+                    {/* Desktop Header */}
+                    <div className="hidden flex-wrap items-center justify-between gap-3 md:flex">
+                        <div>
+                            <h1 className="text-xl font-bold text-slate-900 dark:text-white">Data Siswa</h1>
+                            <p className="text-xs text-slate-500">Kelola biodata siswa, penempatan kelas, dan import Excel</p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            <Button variant="outline" onClick={() => setImportOpen(true)}>
+                                <Upload className="mr-2 h-4 w-4" /> Import Excel
+                            </Button>
+                            <Button onClick={openCreate} className="bg-blue-700 text-white hover:bg-blue-800">
+                                <Plus className="mr-2 h-4 w-4" /> Tambah Siswa
+                            </Button>
+                        </div>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" onClick={() => setImportOpen(true)}>
-                            <Upload className="mr-2 h-4 w-4" /> Import Excel
+
+                    {/* Mobile Android Action Buttons */}
+                    <div className="grid grid-cols-2 gap-2.5 md:hidden">
+                        <Button variant="outline" onClick={() => setImportOpen(true)} className="h-10 rounded-xl border-slate-200 bg-white text-xs font-semibold shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+                            <Upload className="mr-1.5 h-4 w-4 text-[#0B57D0]" /> Import Excel
                         </Button>
-                        <Button onClick={openCreate} className="bg-blue-700 text-white hover:bg-blue-800">
-                            <Plus className="mr-2 h-4 w-4" /> Tambah Siswa
+                        <Button onClick={openCreate} className="h-10 rounded-xl bg-[#0B57D0] text-xs font-semibold text-white shadow-xs hover:bg-blue-700">
+                            <Plus className="mr-1.5 h-4 w-4" /> Tambah Siswa
                         </Button>
                     </div>
-                </div>
 
-                <form onSubmit={applyFilter} className="flex flex-wrap gap-2">
-                    <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari nama, NIS, atau NISN..." className="max-w-xs" />
-                    <select
-                        value={classroomFilter}
-                        onChange={(e) => {
-                            setClassroomFilter(e.target.value);
-                            router.get('/master/students', { search, classroom_id: e.target.value }, { preserveState: true });
-                        }}
-                        className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                    >
-                        <option value="">Semua Kelas</option>
-                        {classrooms.map((c) => (
-                            <option key={c.id} value={c.id}>{c.name}</option>
-                        ))}
-                    </select>
-                    <Button type="submit" variant="outline"><Search className="h-4 w-4" /></Button>
-                </form>
+                    {/* Search & Filter */}
+                    <form onSubmit={applyFilter} className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                        <div className="flex flex-1 gap-2 sm:max-w-xs">
+                            <Input
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder="Cari nama, NIS, atau NISN..."
+                                className="h-10 rounded-xl bg-white shadow-2xs md:h-9 md:rounded-md dark:bg-slate-900"
+                            />
+                            <Button type="submit" variant="outline" className="h-10 rounded-xl bg-white px-3 shadow-2xs md:h-9 md:rounded-md dark:bg-slate-900">
+                                <Search className="h-4 w-4" />
+                            </Button>
+                        </div>
+                        <select
+                            value={classroomFilter}
+                            onChange={(e) => {
+                                setClassroomFilter(e.target.value);
+                                router.get('/master/students', { search, classroom_id: e.target.value }, { preserveState: true });
+                            }}
+                            className="h-10 rounded-xl border border-input bg-white px-3 text-xs font-semibold shadow-2xs md:h-9 md:rounded-md md:text-sm dark:bg-slate-900"
+                        >
+                            <option value="">Semua Kelas</option>
+                            {classrooms.map((c) => (
+                                <option key={c.id} value={c.id}>Kelas {c.name}</option>
+                            ))}
+                        </select>
+                    </form>
 
-                <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white md:block dark:border-slate-800 dark:bg-slate-900">
                     <table className="w-full text-left text-sm">
                         <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800/60">
                             <tr>
@@ -149,7 +171,7 @@ export default function StudentsIndex({
                             {students.data.map((s) => (
                                 <tr key={s.id}>
                                     <td className="px-4 py-3">
-                                        <p className="font-semibold">{s.name}</p>
+                                        <Link href={`/students/${s.id}`} className="font-semibold text-blue-700 hover:underline dark:text-blue-400">{s.name}</Link>
                                         <p className="text-xs text-slate-500">{s.gender === 'L' ? 'Laki-laki' : 'Perempuan'} • {s.email || '-'}</p>
                                     </td>
                                     <td className="px-4 py-3 text-xs">
@@ -175,6 +197,50 @@ export default function StudentsIndex({
                 </div>
 
                 <Pagination links={students.links} />
+
+                {/* Android Mobile Unified Card List */}
+                <div className="divide-y divide-slate-100 rounded-2xl bg-white shadow-[0_2px_12px_rgba(15,41,74,0.06)] md:hidden dark:divide-slate-800 dark:bg-slate-900">
+                    {students.data.map((s, idx) => {
+                        const initials = s.name
+                            .split(' ')
+                            .slice(0, 2)
+                            .map((n) => n[0])
+                            .join('')
+                            .toUpperCase();
+                        const colors = ['bg-[#0B57D0]', 'bg-[#10B981]', 'bg-[#F59E0B]', 'bg-[#9333EA]', 'bg-[#0284C7]'];
+
+                        return (
+                            <div key={s.id} className="flex items-center justify-between gap-2 px-4 py-3">
+                                <Link href={`/students/${s.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                                    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold text-white shadow-2xs ${colors[idx % colors.length]}`}>
+                                        {initials}
+                                    </div>
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-1.5">
+                                            <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{s.name}</p>
+                                            <span className={`h-2 w-2 shrink-0 rounded-full ${s.status === 'aktif' ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                                        </div>
+                                        <p className="truncate text-[11px] text-slate-500">
+                                            NIS: {s.nis} • Kelas {s.student_classrooms?.[0]?.classroom?.name ?? '-'}
+                                        </p>
+                                    </div>
+                                </Link>
+                                <div className="flex shrink-0 items-center gap-0.5">
+                                    <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-slate-500" onClick={() => openEdit(s)}>
+                                        <Edit className="h-4 w-4" />
+                                    </Button>
+                                    <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-rose-500" onClick={() => setDeleteTarget(s)}>
+                                        <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                    <Link href={`/students/${s.id}`} className="p-1 text-slate-400">
+                                        <ChevronRight className="h-4 w-4" />
+                                    </Link>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+                </div>
             </div>
 
             <Dialog open={modalOpen} onOpenChange={setModalOpen}>

@@ -4,16 +4,25 @@ namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Concerns\HasAcademicContext;
 use App\Http\Controllers\Controller;
+use App\Models\Attendance;
 use App\Models\Classroom;
+use App\Models\Grade;
+use App\Models\ReportCard;
+use App\Models\ReportCardNote;
+use App\Models\ReportCardSubject;
 use App\Models\Role;
+use App\Models\School;
 use App\Models\Student;
 use App\Models\StudentClassroom;
+use App\Models\StudentExtracurricular;
 use App\Models\User;
 use App\Services\AuditService;
+use chillerlan\QRCode\QRCode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -63,6 +72,165 @@ class StudentController extends Controller
                 'classroom_id' => $classroomId,
                 'status' => $status,
             ],
+        ]);
+    }
+
+    public function show(Request $request, Student $student): Response
+    {
+        $schoolId = $this->resolveSchoolId($request);
+        $activeYear = $this->resolveActiveSchoolYear($schoolId);
+        $activeSemester = $this->resolveActiveSemester($schoolId);
+
+        $student->load([
+            'studentClassrooms' => fn ($q) => $q->when($activeYear, fn ($sq) => $sq->where('school_year_id', $activeYear->id))->with('classroom'),
+        ]);
+
+        $grades = Grade::where('student_id', $student->id)
+            ->when($activeSemester, fn ($q) => $q->where('semester_id', $activeSemester->id))
+            ->with('subject:id,code,name,kkm')
+            ->get();
+
+        $attendance = Attendance::where('student_id', $student->id)
+            ->when($activeSemester, fn ($q) => $q->where('semester_id', $activeSemester->id))
+            ->first();
+
+        $reportCard = ReportCard::where('student_id', $student->id)
+            ->when($activeSemester, fn ($q) => $q->where('semester_id', $activeSemester->id))
+            ->first();
+
+        $note = ReportCardNote::where('student_id', $student->id)
+            ->when($activeSemester, fn ($q) => $q->where('semester_id', $activeSemester->id))
+            ->where('note_type', 'wali_kelas')
+            ->latest('id')
+            ->first();
+
+        $present = $attendance?->present_days ?? 0;
+        $totalDays = $present + ($attendance?->sick_days ?? 0) + ($attendance?->permission_days ?? 0) + ($attendance?->absent_days ?? 0);
+        $attendancePct = $totalDays > 0 ? round(($present / $totalDays) * 100) : 100;
+
+        return Inertia::render('master/students/show', [
+            'student' => $student,
+            'classroomName' => $student->studentClassrooms->first()?->classroom?->name ?? '-',
+            'averageScore' => $grades->avg('final_score') ? round((float) $grades->avg('final_score'), 2) : 0,
+            'attendancePct' => $attendancePct,
+            'semesterName' => $activeSemester ? "Semester {$activeSemester->semester_number}" : 'Semester 1',
+            'reportCard' => $reportCard ? [
+                'id' => $reportCard->id,
+                'status' => $reportCard->status,
+            ] : null,
+            'waliNote' => $note?->content ?? 'Siswa aktif dan berprestasi',
+            'grades' => $grades,
+        ]);
+    }
+
+    public function grades(Request $request, Student $student): Response
+    {
+        $schoolId = $this->resolveSchoolId($request);
+        $activeSemester = $this->resolveActiveSemester($schoolId);
+
+        $grades = Grade::where('student_id', $student->id)
+            ->when($activeSemester, fn ($q) => $q->where('semester_id', $activeSemester->id))
+            ->with(['student:id,nis,name', 'subject:id,code,name,kkm', 'classroom:id,name', 'details'])
+            ->orderBy('subject_id')
+            ->get();
+
+        return Inertia::render('grading/student-grades', [
+            'grades' => $grades,
+            'activeSemester' => $activeSemester,
+        ]);
+    }
+
+    public function reportCard(Request $request, Student $student): Response
+    {
+        $schoolId = $this->resolveSchoolId($request);
+        $school = School::findOrFail($schoolId);
+        $activeYear = $this->resolveActiveSchoolYear($schoolId);
+        $activeSemester = $this->resolveActiveSemester($schoolId);
+
+        $sc = StudentClassroom::where('student_id', $student->id)
+            ->when($activeYear, fn ($q) => $q->where('school_year_id', $activeYear->id))
+            ->with('classroom.homeroomTeacher')
+            ->first();
+
+        $classroom = $sc?->classroom ?? Classroom::where('school_id', $schoolId)->firstOrFail();
+
+        $reportCard = ReportCard::where('student_id', $student->id)
+            ->when($activeSemester, fn ($q) => $q->where('semester_id', $activeSemester->id))
+            ->first();
+
+        if (! $reportCard && $activeSemester && $activeYear) {
+            $grades = Grade::where('student_id', $student->id)
+                ->where('semester_id', $activeSemester->id)
+                ->with('subject')
+                ->get();
+
+            $attendance = Attendance::where('student_id', $student->id)
+                ->where('semester_id', $activeSemester->id)
+                ->first();
+
+            $avg = $grades->whereNotNull('final_score')->avg('final_score');
+
+            $reportCard = ReportCard::create([
+                'student_id' => $student->id,
+                'classroom_id' => $classroom->id,
+                'semester_id' => $activeSemester->id,
+                'school_year_id' => $activeYear->id,
+                'homeroom_teacher_id' => $classroom->homeroom_teacher_id,
+                'homeroom_teacher_name' => $classroom->homeroomTeacher?->name,
+                'homeroom_teacher_nip' => $classroom->homeroomTeacher?->nip,
+                'principal_name' => $school->principal_name,
+                'principal_nip' => $school->principal_nip,
+                'average_score' => $avg !== null ? round((float) $avg, 2) : null,
+                'sick_days' => $attendance?->sick_days ?? 0,
+                'permission_days' => $attendance?->permission_days ?? 0,
+                'absent_days' => $attendance?->absent_days ?? 0,
+                'issued_place' => $activeSemester->report_place ?? $school->city ?? 'Jakarta',
+                'issued_date' => $activeSemester->report_date ?? now()->toDateString(),
+                'verification_code' => Str::upper(Str::random(12)),
+                'status' => 'draft',
+            ]);
+
+            foreach ($grades as $g) {
+                if (! $g->subject) {
+                    continue;
+                }
+                ReportCardSubject::updateOrCreate(
+                    ['report_card_id' => $reportCard->id, 'subject_id' => $g->subject_id],
+                    [
+                        'subject_name' => $g->subject->name,
+                        'subject_category' => $g->subject->category,
+                        'kkm' => $g->subject->kkm,
+                        'final_score' => $g->final_score,
+                        'predicate' => $g->predicate,
+                        'description' => $g->description,
+                        'sort_order' => $g->subject->sort_order,
+                    ]
+                );
+            }
+        }
+
+        $reportCard->load(['student', 'classroom.school', 'semester.schoolYear', 'subjects', 'approvals.actor:id,name']);
+
+        $extracurriculars = StudentExtracurricular::where('student_id', $student->id)
+            ->when($activeSemester, fn ($q) => $q->where('semester_id', $activeSemester->id))
+            ->with('extracurricular:id,name')
+            ->get();
+
+        $waliNote = ReportCardNote::where('student_id', $student->id)
+            ->when($activeSemester, fn ($q) => $q->where('semester_id', $activeSemester->id))
+            ->where('note_type', 'wali_kelas')
+            ->first();
+
+        $verifyUrl = url('/verify/'.$reportCard->verification_code);
+        $qrSvg = (new QRCode)->render($verifyUrl);
+
+        return Inertia::render('report-cards/show', [
+            'reportCard' => $reportCard,
+            'school' => $school,
+            'extracurriculars' => $extracurriculars,
+            'waliNote' => $waliNote?->content ?? '',
+            'qrSvg' => $qrSvg,
+            'verifyUrl' => $verifyUrl,
         ]);
     }
 

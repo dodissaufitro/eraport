@@ -119,7 +119,7 @@ export default function ParentsIndex({
                     <Button type="submit" variant="outline"><Search className="h-4 w-4" /></Button>
                 </form>
 
-                <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white md:block dark:border-slate-800 dark:bg-slate-900">
                     <table className="w-full text-left text-sm">
                         <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800/60">
                             <tr>
@@ -158,6 +158,23 @@ export default function ParentsIndex({
                 </div>
 
                 <Pagination links={parents.links} />
+
+                {/* Android Mobile Card List */}
+                <div className="space-y-3 md:hidden">
+                    {parents.data.map((p) => (
+                        <div key={p.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                            <p className="font-bold text-slate-900 dark:text-white">{p.name}</p>
+                            <p className="text-xs text-slate-500">{p.email || '-'} • {p.phone || '-'}</p>
+                            <div className="mt-2 flex flex-wrap gap-1">
+                                {p.students.map((s) => <Badge key={s.id} variant="outline">{s.name}</Badge>)}
+                            </div>
+                            <div className="mt-3 flex justify-end gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+                                <Button size="sm" variant="outline" onClick={() => openEdit(p)}><Edit className="mr-1 h-3.5 w-3.5" /> Edit</Button>
+                                <Button size="sm" variant="ghost" className="text-rose-600" onClick={() => setDeleteTarget(p)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                            </div>
+                        </div>
+                    ))}
+                </div>
             </div>
 
             <Dialog open={modalOpen} onOpenChange={setModalOpen}>

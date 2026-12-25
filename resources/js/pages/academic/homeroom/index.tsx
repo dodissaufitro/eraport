@@ -66,8 +66,8 @@ export default function HomeroomIndex({
                     </select>
                 </div>
 
-                {/* Rekap Nilai Matrix */}
-                <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                {/* Rekap Nilai Matrix (Desktop) */}
+                <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white md:block dark:border-slate-800 dark:bg-slate-900">
                     <table className="w-full text-left text-xs">
                         <thead className="bg-slate-50 uppercase text-slate-500 dark:bg-slate-800/60">
                             <tr>
@@ -156,6 +156,76 @@ export default function HomeroomIndex({
                             })}
                         </tbody>
                     </table>
+                </div>
+
+                {/* Android Mobile Card View */}
+                <div className="space-y-3 md:hidden">
+                    {students.map((st) => {
+                        const stExtras = extrasByStudent[st.id] ?? [];
+                        const stNotes = notesByStudent[st.id] ?? [];
+                        const waliNote = stNotes.find((n) => n.note_type === 'wali_kelas');
+                        return (
+                            <div key={st.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                                <div className="mb-2 flex items-start justify-between">
+                                    <div>
+                                        <p className="font-bold text-slate-900 dark:text-white">{st.name}</p>
+                                        <p className="text-xs text-slate-500">NIS: {st.nis}</p>
+                                    </div>
+                                    <div className="flex gap-1.5">
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => {
+                                                setNoteStudent(st);
+                                                noteForm.setData({
+                                                    student_id: st.id,
+                                                    classroom_id: selectedClassroomId,
+                                                    note_type: 'wali_kelas',
+                                                    content: waliNote?.content ?? '',
+                                                });
+                                            }}
+                                        >
+                                            <MessageSquarePlus className="h-3.5 w-3.5" />
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => {
+                                                setExtraStudent(st);
+                                                extraForm.setData({
+                                                    student_id: st.id,
+                                                    classroom_id: selectedClassroomId,
+                                                    extracurricular_id: extracurriculars[0]?.id ?? 0,
+                                                    grade: 'Baik',
+                                                    description: '',
+                                                });
+                                            }}
+                                        >
+                                            <Sparkles className="h-3.5 w-3.5" />
+                                        </Button>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-50 p-2 text-[11px] dark:bg-slate-800/60">
+                                    {subjects.map((s) => (
+                                        <div key={s.id} className="flex justify-between px-1">
+                                            <span className="text-slate-500">{s.code}</span>
+                                            <span className="font-bold">{gradeMatrix[st.id]?.[s.id]?.final_score ?? '-'}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                                {stExtras.length > 0 && (
+                                    <div className="mt-2 flex flex-wrap gap-1">
+                                        {stExtras.map((ex) => (
+                                            <Badge key={ex.id} variant="outline" className="text-[10px]">
+                                                {ex.extracurricular?.name}: {ex.grade}
+                                            </Badge>
+                                        ))}
+                                    </div>
+                                )}
+                                {waliNote && <p className="mt-2 text-xs text-[#155EEF]">“{waliNote.content}”</p>}
+                            </div>
+                        );
+                    })}
                 </div>
             </div>
 

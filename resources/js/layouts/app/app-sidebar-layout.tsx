@@ -10,7 +10,7 @@ export default function AppSidebarLayout({ children, breadcrumbs = [] }: { child
     return (
         <AppShell variant="sidebar">
             <AppSidebar />
-            <AppContent variant="sidebar" className="pb-20 md:pb-6">
+            <AppContent variant="sidebar" className="overflow-x-hidden pb-24 md:pb-6">
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
                 <ToastBanner />
                 <div className="flex-1 p-4 md:p-6">{children}</div>

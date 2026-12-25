@@ -36,7 +36,7 @@ export default function AuditLogsIndex({
                     </form>
                 </div>
 
-                <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white md:block dark:border-slate-800 dark:bg-slate-900">
                     <table className="w-full text-left text-xs">
                         <thead className="bg-slate-50 uppercase text-slate-500 dark:bg-slate-800/60">
                             <tr>
@@ -60,6 +60,19 @@ export default function AuditLogsIndex({
                 </div>
 
                 <Pagination links={logs.links} />
+
+                {/* Android Mobile Card List */}
+                <div className="space-y-2.5 md:hidden">
+                    {logs.data.map((log) => (
+                        <div key={log.id} className="rounded-2xl border border-slate-100 bg-white p-3.5 text-xs shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                            <div className="flex items-center justify-between">
+                                <span className="font-bold text-slate-900 dark:text-white">{log.user?.name ?? 'Sistem'}</span>
+                                <Badge variant="outline">{log.action}</Badge>
+                            </div>
+                            <p className="mt-1 text-[11px] text-slate-500">{log.created_at} • IP: {log.ip_address}</p>
+                        </div>
+                    ))}
+                </div>
             </div>
         </AppLayout>
     );

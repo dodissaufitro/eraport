@@ -100,64 +100,132 @@ export default function ClassroomsIndex({
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Kelas & Rombel" />
-            <div className="space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h1 className="text-xl font-bold text-slate-900 dark:text-white">Kelas & Rombongan Belajar</h1>
-                        <p className="text-xs text-slate-500">Kelola rombel, wali kelas, dan penempatan siswa</p>
-                    </div>
-                    <Button onClick={openCreate} className="bg-blue-700 text-white hover:bg-blue-800">
-                        <Plus className="mr-2 h-4 w-4" /> Tambah Kelas
-                    </Button>
-                </div>
-
-                <form
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        router.get('/master/classrooms', { search }, { preserveState: true });
-                    }}
-                    className="flex max-w-sm gap-2"
-                >
-                    <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari nama kelas..." />
-                    <Button type="submit" variant="outline"><Search className="h-4 w-4" /></Button>
-                </form>
-
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    {classrooms.data.map((c) => (
-                        <div key={c.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-                            <div className="flex items-start justify-between">
-                                <div>
-                                    <div className="flex items-center gap-2">
-                                        <h2 className="text-lg font-bold">{c.name}</h2>
-                                        <Badge variant="outline">Tingkat {c.grade_level}</Badge>
-                                    </div>
-                                    <p className="mt-1 text-xs text-slate-500">Wali Kelas: {c.homeroom_teacher?.name ?? 'Belum ditentukan'}</p>
-                                    <p className="text-xs text-slate-500">Ruang: {c.room_number || '-'} • Kapasitas: {c.students_count}/{c.capacity}</p>
-                                </div>
-                                <div className="flex gap-1">
-                                    <Button size="sm" variant="ghost" onClick={() => openEdit(c)}><Edit className="h-4 w-4" /></Button>
-                                    <Button size="sm" variant="ghost" className="text-rose-600" onClick={() => setDeleteTarget(c)}><Trash2 className="h-4 w-4" /></Button>
-                                </div>
-                            </div>
-
-                            <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    className="w-full"
-                                    onClick={() => {
-                                        setRosterClass(c);
-                                        rosterForm.setData('student_ids', []);
-                                    }}
-                                >
-                                    <Users className="mr-2 h-3.5 w-3.5" /> Atur Anggota Rombel
-                                </Button>
-                            </div>
+            <div className="-mx-4 -mt-4 min-h-[calc(100vh-7rem)] bg-[#0B57D0] md:mx-0 md:mt-0 md:min-h-0 md:bg-transparent">
+                <div className="min-h-[calc(100vh-7rem)] space-y-4 rounded-t-[24px] bg-[#F4F7FC] px-4 pt-4 pb-6 md:min-h-0 md:space-y-5 md:rounded-none md:bg-transparent md:p-0 dark:bg-slate-950">
+                    {/* Desktop Header */}
+                    <div className="hidden flex-wrap items-center justify-between gap-3 md:flex">
+                        <div>
+                            <h1 className="text-xl font-bold text-slate-900 dark:text-white">Kelas & Rombongan Belajar</h1>
+                            <p className="text-xs text-slate-500">Kelola rombel, wali kelas, dan penempatan siswa</p>
                         </div>
-                    ))}
-                </div>
+                        <Button onClick={openCreate} className="bg-blue-700 text-white hover:bg-blue-800">
+                            <Plus className="mr-2 h-4 w-4" /> Tambah Kelas
+                        </Button>
+                    </div>
 
-                <Pagination links={classrooms.links} />
+                    {/* Search & Mobile Add Button */}
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            router.get('/master/classrooms', { search }, { preserveState: true });
+                        }}
+                        className="flex items-center gap-2 md:max-w-sm"
+                    >
+                        <Input
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Cari nama kelas..."
+                            className="h-10 flex-1 rounded-xl bg-white shadow-2xs md:h-9 md:rounded-md dark:bg-slate-900"
+                        />
+                        <Button type="submit" variant="outline" className="h-10 rounded-xl bg-white px-3 shadow-2xs md:h-9 md:rounded-md dark:bg-slate-900">
+                            <Search className="h-4 w-4" />
+                        </Button>
+                        <Button type="button" onClick={openCreate} className="h-10 shrink-0 rounded-xl bg-[#0B57D0] px-3.5 text-xs font-bold text-white shadow-xs md:hidden">
+                            <Plus className="mr-1 h-4 w-4" /> Tambah
+                        </Button>
+                    </form>
+
+                    {/* Desktop Grid */}
+                    <div className="hidden gap-4 md:grid md:grid-cols-2 lg:grid-cols-3">
+                        {classrooms.data.map((c) => (
+                            <div key={c.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                                <div className="flex items-start justify-between">
+                                    <div>
+                                        <div className="flex items-center gap-2">
+                                            <h2 className="text-lg font-bold">{c.name}</h2>
+                                            <Badge variant="outline">Tingkat {c.grade_level}</Badge>
+                                        </div>
+                                        <p className="mt-1 text-xs text-slate-500">Wali Kelas: {c.homeroom_teacher?.name ?? 'Belum ditentukan'}</p>
+                                        <p className="text-xs text-slate-500">Ruang: {c.room_number || '-'} • Kapasitas: {c.students_count}/{c.capacity}</p>
+                                    </div>
+                                    <div className="flex gap-1">
+                                        <Button size="sm" variant="ghost" onClick={() => openEdit(c)}><Edit className="h-4 w-4" /></Button>
+                                        <Button size="sm" variant="ghost" className="text-rose-600" onClick={() => setDeleteTarget(c)}><Trash2 className="h-4 w-4" /></Button>
+                                    </div>
+                                </div>
+
+                                <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="w-full"
+                                        onClick={() => {
+                                            setRosterClass(c);
+                                            rosterForm.setData('student_ids', []);
+                                        }}
+                                    >
+                                        <Users className="mr-2 h-3.5 w-3.5" /> Atur Anggota Rombel
+                                    </Button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Android Mobile Unified Card List */}
+                    <div className="divide-y divide-slate-100 rounded-2xl bg-white shadow-[0_2px_12px_rgba(15,41,74,0.06)] md:hidden dark:divide-slate-800 dark:bg-slate-900">
+                        {classrooms.data.map((c, idx) => {
+                            const colors = ['bg-[#0B57D0]', 'bg-[#10B981]', 'bg-[#F59E0B]', 'bg-[#9333EA]'];
+                            return (
+                                <div key={c.id} className="space-y-2.5 px-4 py-3.5">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <div className="flex min-w-0 items-center gap-3">
+                                            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold text-white shadow-2xs ${colors[idx % colors.length]}`}>
+                                                {c.name}
+                                            </div>
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-1.5">
+                                                    <p className="text-sm font-bold text-slate-900 dark:text-white">Kelas {c.name}</p>
+                                                    <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-[#0B57D0]">
+                                                        Tingkat {c.grade_level}
+                                                    </span>
+                                                </div>
+                                                <p className="truncate text-[11px] text-slate-500">
+                                                    Wali: {c.homeroom_teacher?.name ?? 'Belum ada'}
+                                                </p>
+                                                <p className="text-[11px] text-slate-400">
+                                                    Ruang {c.room_number || '-'} • {c.students_count}/{c.capacity} siswa
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="flex shrink-0 items-center gap-0.5">
+                                            <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-slate-500" onClick={() => openEdit(c)}>
+                                                <Edit className="h-4 w-4" />
+                                            </Button>
+                                            <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-rose-500" onClick={() => setDeleteTarget(c)}>
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
+                                        </div>
+                                    </div>
+                                    <div className="pl-13">
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            className="h-8 w-full rounded-xl border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-700"
+                                            onClick={() => {
+                                                setRosterClass(c);
+                                                rosterForm.setData('student_ids', []);
+                                            }}
+                                        >
+                                            <Users className="mr-1.5 h-3.5 w-3.5 text-[#0B57D0]" /> Atur Anggota Rombel
+                                        </Button>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    <Pagination links={classrooms.links} />
+                </div>
             </div>
 
             <Dialog open={modalOpen} onOpenChange={setModalOpen}>
