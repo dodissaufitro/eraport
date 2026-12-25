@@ -42,7 +42,7 @@ class SchoolDemoSeeder extends Seeder
         $school = School::updateOrCreate(
             ['npsn' => '20219876'],
             [
-                'name' => 'SMA Negeri 1 Nusantara',
+                'name' => "Ma'had Shahibul Qur'an wa Sunnah",
                 'nss' => '301020304001',
                 'education_level' => 'SMA',
                 'accreditation' => 'A',
