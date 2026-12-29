@@ -81,7 +81,7 @@ export default function ReportCardShow({
                 {/* Mobile Compact Rapor Document Card */}
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-[0_2px_12px_rgba(15,41,74,0.06)] md:hidden">
                     <div className="flex items-center gap-3 border-b border-slate-200 pb-3">
-                        <img src="/images/logo-tutwuri.jpg" alt="Logo" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
+                        <img src="/images/logo-mahad.png" alt="Logo" className="h-11 w-11 shrink-0 object-contain" />
                         <div className="flex-1 text-center">
                             <p className="text-[10px] font-bold uppercase text-slate-600">Sistem Penilaian Digital</p>
                             <p className="text-xs font-extrabold uppercase text-slate-900">{school?.name}</p>

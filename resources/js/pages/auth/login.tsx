@@ -101,9 +101,9 @@ export default function Login({ status, canResetPassword }: LoginProps) {
             <div className="flex min-h-screen flex-col justify-between bg-white lg:justify-center lg:bg-slate-50 lg:p-10 dark:bg-slate-950">
                 {/* Mobile Top Illustration Banner (Using Original Image Assets) */}
                 <div className="relative flex flex-col items-center overflow-hidden bg-gradient-to-b from-[#93C5FD]/55 via-[#BAE6FD]/60 to-[#E0F2FE] pt-8 text-center lg:hidden dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
-                    {/* Tut Wuri Handayani Emblem */}
+                    {/* School Emblem */}
                     <div className="relative z-10 mb-2 overflow-hidden rounded-full shadow-md">
-                        <img src="/images/logo-tutwuri.jpg" alt="Logo Pendidikan" className="h-20 w-20 object-cover" />
+                        <img src="/images/logo-mahad.png" alt="Logo Ma'had" className="h-20 w-20 object-contain" />
                     </div>
 
                     <h1 className="relative z-10 text-3xl font-extrabold tracking-tight text-[#0F294A] dark:text-white">

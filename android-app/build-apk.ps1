@@ -10,11 +10,11 @@ $build = "$proj\build"
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $build
 New-Item -ItemType Directory -Force -Path "$build\gen", "$build\obj", "$build\dex", "$build\res-compiled" | Out-Null
 
-# Ensure launcher icon exists as PNG
+# Ensure launcher icon exists as PNG from logo-mahad.png
 Add-Type -AssemblyName System.Drawing
 $iconDir = "$proj\res\mipmap-xxhdpi"
 New-Item -ItemType Directory -Force -Path $iconDir | Out-Null
-$srcImg = [System.Drawing.Image]::FromFile("c:\laragon\www\eraport\public\images\logo-tutwuri.jpg")
+$srcImg = [System.Drawing.Image]::FromFile("c:\laragon\www\eraport\public\images\logo-mahad.png")
 $bmp = New-Object System.Drawing.Bitmap(144, 144)
 $g = [System.Drawing.Graphics]::FromImage($bmp)
 $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
