@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -12,6 +13,8 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.URLUtil;
@@ -43,6 +46,17 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setBackgroundColor(Color.WHITE);
+
+        View topSpacer = new View(this);
+        topSpacer.setBackgroundColor(Color.parseColor("#0B57D0"));
+        container.addView(topSpacer, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0
+        ));
+
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.WHITE);
 
@@ -69,7 +83,64 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT
         ));
 
-        setContentView(root);
+        LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1.0f
+        );
+        container.addView(root, contentParams);
+
+        View bottomSpacer = new View(this);
+        bottomSpacer.setBackgroundColor(Color.WHITE);
+        container.addView(bottomSpacer, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0
+        ));
+
+        setContentView(container);
+
+        // Apply system window insets so WebView never overlaps status bar or Android navigation buttons
+        container.setOnApplyWindowInsetsListener((v, insets) -> {
+            int top = 0;
+            int bottom = 0;
+            int left = 0;
+            int right = 0;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Insets sysBars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
+                top = sysBars.top;
+                bottom = sysBars.bottom;
+                left = sysBars.left;
+                right = sysBars.right;
+            } else {
+                top = insets.getSystemWindowInsetTop();
+                bottom = insets.getSystemWindowInsetBottom();
+                left = insets.getSystemWindowInsetLeft();
+                right = insets.getSystemWindowInsetRight();
+            }
+
+            ViewGroup.LayoutParams topLp = topSpacer.getLayoutParams();
+            topLp.height = top;
+            topSpacer.setLayoutParams(topLp);
+
+            ViewGroup.LayoutParams botLp = bottomSpacer.getLayoutParams();
+            botLp.height = bottom;
+            bottomSpacer.setLayoutParams(botLp);
+
+            root.setPadding(left, 0, right, 0);
+            return insets;
+        });
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                // White icons on blue status bar, dark icons on white nav bar
+                controller.setSystemBarsAppearance(
+                        WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                );
+            }
+        }
+
         configureWebView();
 
         // Clear stale HTTP cache on cold start so server updates appear immediately
