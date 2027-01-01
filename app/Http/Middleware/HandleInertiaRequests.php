@@ -7,6 +7,7 @@ use App\Models\School;
 use App\Models\SchoolYear;
 use App\Models\Semester;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -53,17 +54,17 @@ class HandleInertiaRequests extends Middleware
                 'parent_id' => $user->parentProfile?->id,
             ];
 
-            $activeSchool = $user->school ?? School::where('is_active', true)->first();
+            $activeSchool = $user->school ?? Cache::remember('inertia.active_school', 60, fn () => School::where('is_active', true)->first());
 
             if ($activeSchool) {
-                $activeSchoolYear = SchoolYear::where('school_id', $activeSchool->id)
+                $activeSchoolYear = Cache::remember("inertia.active_year.{$activeSchool->id}", 60, fn () => SchoolYear::where('school_id', $activeSchool->id)
                     ->where('is_active', true)
-                    ->first();
+                    ->first());
 
                 if ($activeSchoolYear) {
-                    $activeSemester = Semester::where('school_year_id', $activeSchoolYear->id)
+                    $activeSemester = Cache::remember("inertia.active_semester.{$activeSchoolYear->id}", 60, fn () => Semester::where('school_year_id', $activeSchoolYear->id)
                         ->where('is_active', true)
-                        ->first();
+                        ->first());
                 }
             }
 
@@ -71,7 +72,7 @@ class HandleInertiaRequests extends Middleware
                 ->whereNull('read_at')
                 ->count();
         } else {
-            $activeSchool = School::where('is_active', true)->first();
+            $activeSchool = Cache::remember('inertia.active_school', 60, fn () => School::where('is_active', true)->first());
         }
 
         return array_merge(parent::share($request), [
