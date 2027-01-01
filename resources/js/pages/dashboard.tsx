@@ -17,6 +17,7 @@ import {
     Info,
     Megaphone,
     MessageSquare,
+    MonitorPlay,
     TrendingUp,
     Trophy,
     UserCheck,
@@ -191,6 +192,18 @@ export default function Dashboard({ role, announcements, stats, charts, items }:
                                         </div>
                                         <p className="text-xs font-medium text-slate-600 dark:text-slate-400">Mata Pelajaran</p>
                                         <p className="mt-1 text-base font-extrabold text-slate-900 dark:text-white">{stats.subjectsCount ?? 0} Mapel</p>
+                                    </Link>
+                                    <Link href="/cat" className="col-span-2 flex items-center justify-between rounded-2xl bg-gradient-to-r from-[#7C3AED] to-[#5B21B6] p-4 text-white shadow-[0_4px_14px_rgba(124,58,237,0.28)] transition active:scale-[0.98]">
+                                        <div className="flex items-center gap-3">
+                                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20">
+                                                <MonitorPlay className="h-6 w-6" />
+                                            </div>
+                                            <div className="text-left">
+                                                <p className="text-sm font-bold">Ujian CAT Online</p>
+                                                <p className="text-[11px] text-purple-100">Kerjakan ujian & nilai otomatis masuk rapor</p>
+                                            </div>
+                                        </div>
+                                        <ChevronRight className="h-5 w-5 text-white/80" />
                                     </Link>
                                 </div>
                             </div>
@@ -392,6 +405,15 @@ export default function Dashboard({ role, announcements, stats, charts, items }:
                                 >
                                     <FileSpreadsheet className="h-4 w-4" />
                                     Input Nilai Sekarang
+                                </Link>
+                            )}
+                            {isStudent && (
+                                <Link
+                                    href="/cat"
+                                    className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-purple-800 shadow-xs transition hover:bg-purple-50"
+                                >
+                                    <MonitorPlay className="h-4 w-4" />
+                                    Ikuti Ujian CAT
                                 </Link>
                             )}
                             <Link

@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\CatAttempt;
+use App\Models\CatExam;
 use App\Models\Classroom;
 use App\Models\Grade;
 use App\Models\GradeComponent;
+use App\Models\GradeDetail;
 use App\Models\ReportCard;
 use App\Models\Semester;
 use App\Models\Student;
@@ -105,5 +108,82 @@ class ERaporFeatureTest extends TestCase
             ->assertHeader('content-type', 'application/pdf');
 
         $this->get("/verify/{$rc->verification_code}")->assertStatus(200);
+    }
+
+    public function test_student_can_take_cat_exam_and_score_auto_syncs_to_grade(): void
+    {
+        $guru = User::where('email', 'budi.guru@sman1nusantara.sch.id')->firstOrFail();
+        $siswa = User::where('email', 'siswa@sman1nusantara.sch.id')->firstOrFail();
+        $student = Student::where('user_id', $siswa->id)->firstOrFail();
+        $exam = CatExam::with('questions')->firstOrFail();
+
+        // Ensure report card is not locked so auto-sync can update the grade
+        ReportCard::where('student_id', $student->id)->update(['is_locked' => false]);
+
+        // Teacher can view CAT list and manage page
+        $this->actingAs($guru)->get('/cat')->assertStatus(200);
+        $this->actingAs($guru)->get("/cat/{$exam->id}/manage")->assertStatus(200);
+
+        // Student cannot start exam without valid token
+        $this->actingAs($siswa)->get('/cat')->assertStatus(200);
+        $this->actingAs($siswa)->post("/cat/{$exam->id}/start", ['exam_token' => 'SALAH'])
+            ->assertSessionHasErrors('exam_token');
+
+        // Student can start exam with valid token
+        $this->actingAs($siswa)->post("/cat/{$exam->id}/start", ['exam_token' => $exam->exam_token])
+            ->assertRedirect("/cat/{$exam->id}/take");
+        $this->actingAs($siswa)->get("/cat/{$exam->id}/take")->assertStatus(200);
+
+        // Locking exam (when minimized/exited) requires re-entering token
+        $this->actingAs($siswa)->postJson("/cat/{$exam->id}/lock")->assertStatus(200);
+        $this->actingAs($siswa)->get("/cat/{$exam->id}/take")->assertRedirect('/cat');
+        $this->actingAs($siswa)->postJson("/cat/{$exam->id}/unlock", ['exam_token' => 'SALAH'])->assertStatus(422);
+        $this->actingAs($siswa)->postJson("/cat/{$exam->id}/unlock", ['exam_token' => $exam->exam_token])->assertStatus(200);
+        $this->actingAs($siswa)->get("/cat/{$exam->id}/take")->assertStatus(200);
+
+        // Teacher can regenerate token and expired token auto-rotates after 10 minutes
+        $oldToken = $exam->exam_token;
+        $this->actingAs($guru)->post("/cat/{$exam->id}/regenerate-token")->assertRedirect();
+        $rotatedToken = $exam->fresh()->exam_token;
+        $this->assertNotEquals($oldToken, $rotatedToken);
+
+        $exam->forceFill(['token_expires_at' => now()->subSecond()])->save();
+        $this->actingAs($guru)->get("/cat/{$exam->id}/manage")->assertStatus(200);
+        $this->assertNotEquals($rotatedToken, $exam->fresh()->exam_token);
+
+        // Answer all seeded questions correctly
+        foreach ($exam->questions as $question) {
+            $this->actingAs($siswa)->postJson("/cat/{$exam->id}/answer", [
+                'question_id' => $question->id,
+                'selected_option' => $question->correct_option,
+            ])->assertStatus(200)->assertJson(['saved' => true]);
+        }
+
+        // Submit exam
+        $this->actingAs($siswa)->post("/cat/{$exam->id}/submit")
+            ->assertRedirect("/cat/{$exam->id}/result");
+
+        $attempt = CatAttempt::where('cat_exam_id', $exam->id)
+            ->where('student_id', $student->id)
+            ->firstOrFail();
+
+        $this->assertEquals('graded', $attempt->status);
+        $this->assertEquals(100.0, (float) $attempt->score);
+        $this->assertNotNull($attempt->synced_to_grade_at);
+
+        // Verify score synced into GradeDetail for target_component_code
+        $grade = Grade::where('student_id', $student->id)
+            ->where('classroom_id', $exam->classroom_id)
+            ->where('subject_id', $exam->subject_id)
+            ->where('semester_id', $exam->semester_id)
+            ->firstOrFail();
+
+        $component = GradeComponent::where('code', $exam->target_component_code)->firstOrFail();
+        $detail = GradeDetail::where('grade_id', $grade->id)
+            ->where('grade_component_id', $component->id)
+            ->firstOrFail();
+
+        $this->assertEquals(100.0, (float) $detail->score);
+        $this->actingAs($siswa)->get("/cat/{$exam->id}/result")->assertStatus(200);
     }
 }

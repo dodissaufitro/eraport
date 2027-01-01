@@ -10,6 +10,7 @@ import {
     ClipboardCheck,
     FileSpreadsheet,
     FileText,
+    MonitorPlay,
     Sparkles,
 } from 'lucide-react';
 
@@ -47,6 +48,14 @@ export default function AcademicIndex({
             href: '/homeroom',
             bg: 'bg-[#F59E0B]',
             Icon: ClipboardCheck,
+            show: true,
+        },
+        {
+            title: 'Ujian CAT',
+            subtitle: 'Ujian berbasis komputer',
+            href: '/cat',
+            bg: 'bg-[#7C3AED]',
+            Icon: MonitorPlay,
             show: true,
         },
         {

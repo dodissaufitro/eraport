@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Academic\AttendanceController;
 use App\Http\Controllers\Academic\HomeroomController;
+use App\Http\Controllers\Cat\CatExamController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Grading\GradeController;
 use App\Http\Controllers\Master\ClassroomController;
@@ -159,6 +160,42 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('grades/import', [GradeController::class, 'importExcel'])
         ->middleware('role:super_admin,admin_sekolah,guru_mapel')
         ->name('grades.import');
+
+    // CAT (Computer Assisted Test)
+    Route::get('cat', [CatExamController::class, 'index'])->name('cat.index');
+    Route::post('cat', [CatExamController::class, 'store'])
+        ->middleware('role:super_admin,admin_sekolah,guru_mapel')
+        ->name('cat.store');
+    Route::put('cat/{catExam}', [CatExamController::class, 'update'])
+        ->middleware('role:super_admin,admin_sekolah,guru_mapel')
+        ->name('cat.update');
+    Route::delete('cat/{catExam}', [CatExamController::class, 'destroy'])
+        ->middleware('role:super_admin,admin_sekolah,guru_mapel')
+        ->name('cat.destroy');
+    Route::get('cat/{catExam}/manage', [CatExamController::class, 'manage'])
+        ->middleware('role:super_admin,admin_sekolah,kepala_sekolah,guru_mapel')
+        ->name('cat.manage');
+    Route::post('cat/{catExam}/questions', [CatExamController::class, 'storeQuestion'])
+        ->middleware('role:super_admin,admin_sekolah,guru_mapel')
+        ->name('cat.questions.store');
+    Route::delete('cat/questions/{question}', [CatExamController::class, 'destroyQuestion'])
+        ->middleware('role:super_admin,admin_sekolah,guru_mapel')
+        ->name('cat.questions.destroy');
+    Route::post('cat/{catExam}/sync-grades', [CatExamController::class, 'syncGrades'])
+        ->middleware('role:super_admin,admin_sekolah,guru_mapel')
+        ->name('cat.sync-grades');
+    Route::post('cat/{catExam}/regenerate-token', [CatExamController::class, 'regenerateToken'])
+        ->middleware('role:super_admin,admin_sekolah,guru_mapel')
+        ->name('cat.regenerate-token');
+
+    // CAT Student Exam Runner
+    Route::post('cat/{catExam}/start', [CatExamController::class, 'start'])->name('cat.start');
+    Route::post('cat/{catExam}/lock', [CatExamController::class, 'lock'])->name('cat.lock');
+    Route::post('cat/{catExam}/unlock', [CatExamController::class, 'unlock'])->name('cat.unlock');
+    Route::get('cat/{catExam}/take', [CatExamController::class, 'take'])->name('cat.take');
+    Route::post('cat/{catExam}/answer', [CatExamController::class, 'saveAnswer'])->name('cat.answer');
+    Route::post('cat/{catExam}/submit', [CatExamController::class, 'submitAttempt'])->name('cat.submit');
+    Route::get('cat/{catExam}/result', [CatExamController::class, 'result'])->name('cat.result');
 
     // E-Rapor
     Route::get('report-cards', [ReportCardController::class, 'index'])->name('report-cards.index');

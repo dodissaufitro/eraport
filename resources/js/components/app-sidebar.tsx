@@ -26,6 +26,7 @@ import {
     History,
     Layers,
     LayoutGrid,
+    MonitorPlay,
     ShieldCheck,
     Sparkles,
     UserCheck,
@@ -217,6 +218,14 @@ export function AppSidebar() {
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
                         )}
+                        <SidebarMenuItem>
+                            <SidebarMenuButton asChild isActive={url.startsWith('/cat')}>
+                                <Link href="/cat">
+                                    <MonitorPlay />
+                                    <span>Ujian CAT</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
                         <SidebarMenuItem>
                             <SidebarMenuButton asChild isActive={url.startsWith('/report-cards')}>
                                 <Link href="/report-cards">
