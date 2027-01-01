@@ -28,20 +28,35 @@ export default function CatTake({
     const [unlockError, setUnlockError] = useState('');
     const [unlocking, setUnlocking] = useState(false);
 
+    const getCsrfHeaders = () => {
+        const metaToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
+        const xsrfCookie = document.cookie
+            .split('; ')
+            .find((row) => row.startsWith('XSRF-TOKEN='))
+            ?.split('=')[1];
+        const headers: Record<string, string> = {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+        };
+        if (metaToken) {
+            headers['X-CSRF-TOKEN'] = metaToken;
+        }
+        if (xsrfCookie) {
+            headers['X-XSRF-TOKEN'] = decodeURIComponent(xsrfCookie);
+        }
+        return headers;
+    };
+
     useEffect(() => {
         const triggerLock = () => {
             setIsLocked(true);
             setUnlockToken('');
             setUnlockError('');
-            const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
             fetch(`/cat/${exam.id}/lock`, {
                 method: 'POST',
                 keepalive: true,
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
-                    Accept: 'application/json',
-                },
+                credentials: 'same-origin',
+                headers: getCsrfHeaders(),
             }).catch(() => {});
         };
 
@@ -69,14 +84,10 @@ export default function CatTake({
         setUnlocking(true);
         setUnlockError('');
         try {
-            const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
             const res = await fetch(`/cat/${exam.id}/unlock`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
-                    Accept: 'application/json',
-                },
+                credentials: 'same-origin',
+                headers: getCsrfHeaders(),
                 body: JSON.stringify({ exam_token: unlockToken }),
             });
             const json = await res.json();
@@ -115,22 +126,22 @@ export default function CatTake({
 
     const selectOption = async (questionId: number, optionKey: string) => {
         setSelectedAnswers((prev) => ({ ...prev, [questionId]: optionKey }));
-        const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
         await fetch(`/cat/${exam.id}/answer`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-                Accept: 'application/json',
-            },
+            credentials: 'same-origin',
+            headers: getCsrfHeaders(),
             body: JSON.stringify({ question_id: questionId, selected_option: optionKey }),
-        });
+        }).catch(() => {});
     };
 
     const handleSubmit = () => {
         if (submitting) return;
         setSubmitting(true);
-        router.post(`/cat/${exam.id}/submit`, {}, { onFinish: () => setSubmitting(false) });
+        router.post(
+            `/cat/${exam.id}/submit`,
+            { answers: selectedAnswers },
+            { onFinish: () => setSubmitting(false) },
+        );
     };
 
     if (!currentQ) {

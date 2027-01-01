@@ -444,7 +444,28 @@ class CatExamController extends Controller
             ->firstOrFail();
 
         if ($attempt->status === 'in_progress') {
-            DB::transaction(function () use ($attempt, $catExam) {
+            $submittedAnswers = $request->input('answers', []);
+
+            DB::transaction(function () use ($attempt, $catExam, $submittedAnswers) {
+                if (is_array($submittedAnswers) && count($submittedAnswers) > 0) {
+                    $questions = $catExam->questions()->get()->keyBy('id');
+                    foreach ($submittedAnswers as $qId => $opt) {
+                        $question = $questions->get((int) $qId);
+                        if (! $question || ! in_array($opt, ['A', 'B', 'C', 'D'], true)) {
+                            continue;
+                        }
+                        $isCorrect = $question->correct_option === $opt;
+                        CatAnswer::updateOrCreate(
+                            ['cat_attempt_id' => $attempt->id, 'cat_question_id' => $question->id],
+                            [
+                                'selected_option' => $opt,
+                                'is_correct' => $isCorrect,
+                                'points_earned' => $isCorrect ? $question->points : 0,
+                            ]
+                        );
+                    }
+                }
+
                 $totalPoints = (int) $catExam->questions()->sum('points');
                 $earnedPoints = (int) $attempt->answers()->sum('points_earned');
                 $score = $totalPoints > 0 ? round(($earnedPoints / $totalPoints) * 100, 2) : 0;
