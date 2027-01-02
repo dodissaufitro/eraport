@@ -243,6 +243,13 @@ export default function TahfidzIndex({
                                 <a
                                     href={`/tahfidz/${selectedStudent.id}/pdf`}
                                     download
+                                    onClick={(e) => {
+                                        const bridge = (window as any).AndroidBridge;
+                                        if (bridge?.downloadPdf) {
+                                            e.preventDefault();
+                                            bridge.downloadPdf(`${window.location.origin}/tahfidz/${selectedStudent.id}/pdf`);
+                                        }
+                                    }}
                                     className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 md:h-9 ${
                                         isStudentView ? 'col-span-2' : ''
                                     }`}

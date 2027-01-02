@@ -1,9 +1,11 @@
 package com.eraport.mahad;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -11,6 +13,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.webkit.JavascriptInterface;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -218,6 +221,13 @@ public class MainActivity extends Activity {
         settings.setLoadWithOverviewMode(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
 
+        webView.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void downloadPdf(String url) {
+                runOnUiThread(() -> downloadFileWithCookies(url, settings.getUserAgentString(), null, "application/pdf"));
+            }
+        }, "AndroidBridge");
+
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -296,6 +306,14 @@ public class MainActivity extends Activity {
                 ? mimetype
                 : (fileName.toLowerCase().endsWith(".pdf") ? "application/pdf" : "application/octet-stream");
 
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1002);
+                Toast.makeText(MainActivity.this, "Izinkan akses penyimpanan lalu klik Download lagi.", Toast.LENGTH_LONG).show();
+                return;
+            }
+        }
+
         Toast.makeText(MainActivity.this, "Mengunduh " + fileName + "...", Toast.LENGTH_SHORT).show();
 
         new Thread(() -> {
@@ -318,6 +336,11 @@ public class MainActivity extends Activity {
                 int code = conn.getResponseCode();
                 if (code < 200 || code >= 300) {
                     throw new Exception("HTTP " + code);
+                }
+
+                String serverMime = conn.getContentType();
+                if (serverMime != null && serverMime.toLowerCase().contains("text/html")) {
+                    throw new Exception("Server mengembalikan halaman HTML (periksa login / update server)");
                 }
 
                 Uri savedUri = null;
@@ -354,19 +377,12 @@ public class MainActivity extends Activity {
                     savedUri = Uri.fromFile(outFile);
                 }
 
-                final Uri finalUri = savedUri;
                 runOnUiThread(() -> {
-                    Toast.makeText(MainActivity.this, "Berhasil diunduh ke folder Download: " + fileName, Toast.LENGTH_LONG).show();
-                    if (finalUri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        try {
-                            Intent viewIntent = new Intent(Intent.ACTION_VIEW);
-                            viewIntent.setDataAndType(finalUri, effectiveMime);
-                            viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            startActivity(viewIntent);
-                        } catch (Exception ignored) {
-                            // No PDF viewer app installed; file is still saved in Downloads
-                        }
-                    }
+                    Toast.makeText(
+                            MainActivity.this,
+                            "PDF tersimpan di penyimpanan lokal (folder Download): " + fileName,
+                            Toast.LENGTH_LONG
+                    ).show();
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {

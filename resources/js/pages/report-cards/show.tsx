@@ -156,6 +156,13 @@ export default function ReportCardShow({
                         </Button>
                         <a
                             href={`/report-cards/${reportCard.id}/pdf`}
+                            onClick={(e) => {
+                                const bridge = (window as any).AndroidBridge;
+                                if (bridge?.downloadPdf) {
+                                    e.preventDefault();
+                                    bridge.downloadPdf(`${window.location.origin}/report-cards/${reportCard.id}/pdf`);
+                                }
+                            }}
                             className="inline-flex h-8 items-center rounded-md bg-blue-700 px-3 text-xs font-semibold text-white hover:bg-blue-800"
                         >
                             <Download className="mr-1.5 h-4 w-4" /> Unduh PDF
@@ -163,6 +170,13 @@ export default function ReportCardShow({
                         <a
                             href={`/tahfidz/${reportCard.student_id}/pdf`}
                             download
+                            onClick={(e) => {
+                                const bridge = (window as any).AndroidBridge;
+                                if (bridge?.downloadPdf) {
+                                    e.preventDefault();
+                                    bridge.downloadPdf(`${window.location.origin}/tahfidz/${reportCard.student_id}/pdf`);
+                                }
+                            }}
                             className="inline-flex h-8 items-center rounded-md bg-teal-700 px-3 text-xs font-semibold text-white hover:bg-teal-800"
                         >
                             <Download className="mr-1.5 h-4 w-4" /> Rapor Tahfidz (PDF)
