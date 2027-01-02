@@ -6,8 +6,8 @@ import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, useForm } from '@inertiajs/react';
-import { BookOpenCheck, CheckCircle2, Download, Plus, Save, Trash2 } from 'lucide-react';
-import { FormEventHandler, useEffect, useMemo, useState } from 'react';
+import { BookOpenCheck, Check, CheckCircle2, ChevronDown, Download, Plus, Save, Search, Trash2 } from 'lucide-react';
+import { FormEventHandler, useEffect, useMemo, useRef, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Rapor Tahfidz', href: '/tahfidz' }];
 
@@ -45,6 +45,27 @@ export default function TahfidzIndex({
     const [addOpen, setAddOpen] = useState(false);
     const [editableRows, setEditableRows] = useState<AssessmentRow[]>(assessments);
     const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+    const [studentDropdownOpen, setStudentDropdownOpen] = useState(false);
+    const [studentSearch, setStudentSearch] = useState('');
+    const studentDropdownRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const handleOutsideClick = (e: MouseEvent) => {
+            if (studentDropdownRef.current && !studentDropdownRef.current.contains(e.target as Node)) {
+                setStudentDropdownOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleOutsideClick);
+        return () => document.removeEventListener('mousedown', handleOutsideClick);
+    }, []);
+
+    const filteredStudents = useMemo(() => {
+        const q = studentSearch.trim().toLowerCase();
+        if (!q) return students;
+        return students.filter(
+            (s) => s.name.toLowerCase().includes(q) || s.nis.toLowerCase().includes(q),
+        );
+    }, [students, studentSearch]);
 
     useEffect(() => {
         setEditableRows(assessments);
@@ -257,17 +278,70 @@ export default function TahfidzIndex({
                                     </select>
                                 </div>
                             )}
-                            <div className="space-y-1.5">
+                            <div className="space-y-1.5" ref={studentDropdownRef}>
                                 <Label className="text-xs font-semibold text-slate-600 dark:text-slate-300">Santri / Siswa</Label>
-                                <select
-                                    value={selectedStudent?.id ?? ''}
-                                    onChange={(e) => handleStudentChange(Number(e.target.value))}
-                                    className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
-                                >
-                                    {students.map((s) => (
-                                        <option key={s.id} value={s.id}>{s.name} ({s.nis})</option>
-                                    ))}
-                                </select>
+                                <div className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setStudentDropdownOpen((prev) => !prev);
+                                            setStudentSearch('');
+                                        }}
+                                        className="flex h-10 w-full items-center justify-between rounded-xl border border-input bg-background px-3 text-left text-sm"
+                                    >
+                                        <span className="truncate">
+                                            {selectedStudent ? `${selectedStudent.name} (${selectedStudent.nis})` : 'Pilih santri / siswa...'}
+                                        </span>
+                                        <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-slate-400" />
+                                    </button>
+
+                                    {studentDropdownOpen && (
+                                        <div className="absolute z-30 mt-1.5 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                                            <div className="border-b border-slate-100 p-2 dark:border-slate-800">
+                                                <div className="relative">
+                                                    <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                                                    <input
+                                                        type="text"
+                                                        value={studentSearch}
+                                                        onChange={(e) => setStudentSearch(e.target.value)}
+                                                        placeholder="Cari nama atau NIS santri..."
+                                                        autoFocus
+                                                        className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 pr-2.5 pl-8 text-xs focus:border-[#0B57D0] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                                                    />
+                                                </div>
+                                            </div>
+                                            <div className="max-h-56 overflow-y-auto p-1">
+                                                {filteredStudents.length === 0 ? (
+                                                    <p className="px-3 py-3 text-center text-xs text-slate-500">
+                                                        Santri tidak ditemukan.
+                                                    </p>
+                                                ) : (
+                                                    filteredStudents.map((s) => {
+                                                        const active = s.id === selectedStudent?.id;
+                                                        return (
+                                                            <button
+                                                                key={s.id}
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    setStudentDropdownOpen(false);
+                                                                    handleStudentChange(s.id);
+                                                                }}
+                                                                className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition ${
+                                                                    active
+                                                                        ? 'bg-blue-50 font-bold text-[#0B57D0] dark:bg-blue-950/60 dark:text-blue-300'
+                                                                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                                                                }`}
+                                                            >
+                                                                <span className="truncate">{s.name} <span className="text-slate-400">({s.nis})</span></span>
+                                                                {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#0B57D0]" />}
+                                                            </button>
+                                                        );
+                                                    })
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
                             </div>
                         </div>
                     )}
