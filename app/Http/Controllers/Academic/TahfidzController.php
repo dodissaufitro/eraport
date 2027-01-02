@@ -299,7 +299,7 @@ class TahfidzController extends Controller
             'logoBase64' => $logoBase64,
         ])->setPaper('a4', 'portrait');
 
-        $filename = 'Rapor-Tahfidz-'.$student->nis.'-'.Str::slug($student->name).'.pdf';
+        $filename = 'Rapor-Tahfidz-'.Str::slug($student->name).'-'.$student->nis.'.pdf';
 
         return $pdf->download($filename);
     }

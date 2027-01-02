@@ -297,15 +297,6 @@ public class MainActivity extends Activity {
     }
 
     private void downloadFileWithCookies(String urlStr, String userAgent, String contentDisposition, String mimetype) {
-        String rawName = URLUtil.guessFileName(urlStr, contentDisposition, mimetype);
-        if (urlStr.contains("/pdf") && !rawName.toLowerCase().endsWith(".pdf")) {
-            rawName = rawName.replaceAll("\\.[^.]+$", "") + ".pdf";
-        }
-        final String fileName = rawName.replaceAll("[^a-zA-Z0-9._-]", "_");
-        final String effectiveMime = (mimetype != null && !mimetype.isEmpty())
-                ? mimetype
-                : (fileName.toLowerCase().endsWith(".pdf") ? "application/pdf" : "application/octet-stream");
-
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1002);
@@ -314,7 +305,7 @@ public class MainActivity extends Activity {
             }
         }
 
-        Toast.makeText(MainActivity.this, "Mengunduh " + fileName + "...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(MainActivity.this, "Mengunduh dokumen PDF...", Toast.LENGTH_SHORT).show();
 
         new Thread(() -> {
             HttpURLConnection conn = null;
@@ -342,6 +333,19 @@ public class MainActivity extends Activity {
                 if (serverMime != null && serverMime.toLowerCase().contains("text/html")) {
                     throw new Exception("Server mengembalikan halaman HTML (periksa login / update server)");
                 }
+
+                String serverDisposition = conn.getHeaderField("Content-Disposition");
+                String effectiveDisposition = (serverDisposition != null && !serverDisposition.isEmpty())
+                        ? serverDisposition
+                        : contentDisposition;
+                String rawName = URLUtil.guessFileName(urlStr, effectiveDisposition, mimetype);
+                if (urlStr.contains("/pdf") && !rawName.toLowerCase().endsWith(".pdf")) {
+                    rawName = rawName.replaceAll("\\.[^.]+$", "") + ".pdf";
+                }
+                final String fileName = rawName.replaceAll("[^a-zA-Z0-9._-]", "_");
+                final String effectiveMime = (mimetype != null && !mimetype.isEmpty())
+                        ? mimetype
+                        : (fileName.toLowerCase().endsWith(".pdf") ? "application/pdf" : "application/octet-stream");
 
                 Uri savedUri = null;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
