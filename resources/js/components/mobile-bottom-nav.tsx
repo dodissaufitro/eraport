@@ -53,7 +53,7 @@ export function MobileBottomNav() {
                 icon: Users,
                 match: ['/homeroom', '/attendance'],
             },
-            { label: 'Input Nilai', href: '/grades', icon: FileSpreadsheet, match: ['/grades'] },
+            { label: 'Nilai Tahfiz', href: '/tahfidz', icon: BookOpen, match: ['/tahfidz'] },
             { label: 'Rapor', href: '/report-cards', icon: FileText, match: ['/report-cards'] },
             { label: 'Profil', href: '/settings/profile', icon: User, match: ['/settings'] },
         ];
