@@ -160,6 +160,13 @@ export default function ReportCardShow({
                         >
                             <Download className="mr-1.5 h-4 w-4" /> Unduh PDF
                         </a>
+                        <a
+                            href={`/tahfidz/${reportCard.student_id}/pdf`}
+                            download
+                            className="inline-flex h-8 items-center rounded-md bg-teal-700 px-3 text-xs font-semibold text-white hover:bg-teal-800"
+                        >
+                            <Download className="mr-1.5 h-4 w-4" /> Rapor Tahfidz (PDF)
+                        </a>
 
                         {isWaliOrAdmin && !reportCard.is_locked && reportCard.status === 'draft' && (
                             <Button size="sm" variant="outline" onClick={() => transition('submit')}>

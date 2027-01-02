@@ -186,4 +186,27 @@ class ERaporFeatureTest extends TestCase
         $this->assertEquals(100.0, (float) $detail->score);
         $this->actingAs($siswa)->get("/cat/{$exam->id}/result")->assertStatus(200);
     }
+
+    public function test_tahfidz_report_and_pdf_work(): void
+    {
+        $guru = User::where('email', 'budi.guru@sman1nusantara.sch.id')->firstOrFail();
+        $siswa = User::where('email', 'siswa@sman1nusantara.sch.id')->firstOrFail();
+        $student = Student::where('user_id', $siswa->id)->firstOrFail();
+
+        $this->actingAs($guru)->get('/tahfidz')->assertStatus(200);
+        $assessment = \App\Models\TahfidzAssessment::where('student_id', $student->id)->firstOrFail();
+        $this->actingAs($guru)->put("/tahfidz/{$assessment->id}", [
+            'juz' => $assessment->juz,
+            'surah_name' => $assessment->surah_name,
+            'kelancaran' => 99,
+            'makhraj' => 98,
+            'tajwid' => 97,
+        ])->assertRedirect();
+        $this->assertEquals(98.0, (float) $assessment->fresh()->nilai);
+
+        $this->actingAs($siswa)->get('/tahfidz')->assertStatus(200);
+        $this->actingAs($siswa)->get("/tahfidz/{$student->id}/pdf")
+            ->assertStatus(200)
+            ->assertHeader('content-type', 'application/pdf');
+    }
 }

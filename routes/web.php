@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Academic\AttendanceController;
 use App\Http\Controllers\Academic\HomeroomController;
+use App\Http\Controllers\Academic\TahfidzController;
 use App\Http\Controllers\Cat\CatExamController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Grading\GradeController;
@@ -196,6 +197,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('cat/{catExam}/answer', [CatExamController::class, 'saveAnswer'])->name('cat.answer');
     Route::post('cat/{catExam}/submit', [CatExamController::class, 'submitAttempt'])->name('cat.submit');
     Route::get('cat/{catExam}/result', [CatExamController::class, 'result'])->name('cat.result');
+
+    // Penilaian & Rapor Tahfidz
+    Route::get('tahfidz', [TahfidzController::class, 'index'])->name('tahfidz.index');
+    Route::post('tahfidz', [TahfidzController::class, 'store'])
+        ->middleware('role:super_admin,admin_sekolah,guru_mapel,wali_kelas')
+        ->name('tahfidz.store');
+    Route::put('tahfidz/{assessment}', [TahfidzController::class, 'update'])
+        ->middleware('role:super_admin,admin_sekolah,guru_mapel,wali_kelas')
+        ->name('tahfidz.update');
+    Route::post('tahfidz/note', [TahfidzController::class, 'updateNote'])
+        ->middleware('role:super_admin,admin_sekolah,guru_mapel,wali_kelas')
+        ->name('tahfidz.note');
+    Route::delete('tahfidz/{assessment}', [TahfidzController::class, 'destroy'])
+        ->middleware('role:super_admin,admin_sekolah,guru_mapel,wali_kelas')
+        ->name('tahfidz.destroy');
+    Route::get('tahfidz/{student}/pdf', [TahfidzController::class, 'pdf'])->name('tahfidz.pdf');
 
     // E-Rapor
     Route::get('report-cards', [ReportCardController::class, 'index'])->name('report-cards.index');

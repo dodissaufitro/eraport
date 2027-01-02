@@ -59,6 +59,14 @@ export default function AcademicIndex({
             show: true,
         },
         {
+            title: 'Rapor Tahfidz',
+            subtitle: 'Kelancaran, Makhraj & Tajwid',
+            href: '/tahfidz',
+            bg: 'bg-[#0D9488]',
+            Icon: BookOpen,
+            show: true,
+        },
+        {
             title: 'E-Rapor Digital',
             subtitle: 'Proses & pengesahan',
             href: '/report-cards',

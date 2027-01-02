@@ -227,6 +227,14 @@ export function AppSidebar() {
                             </SidebarMenuButton>
                         </SidebarMenuItem>
                         <SidebarMenuItem>
+                            <SidebarMenuButton asChild isActive={url.startsWith('/tahfidz')}>
+                                <Link href="/tahfidz">
+                                    <BookOpen />
+                                    <span>Rapor Tahfidz</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
                             <SidebarMenuButton asChild isActive={url.startsWith('/report-cards')}>
                                 <Link href="/report-cards">
                                     <FileText />
