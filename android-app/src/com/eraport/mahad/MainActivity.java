@@ -2,6 +2,7 @@ package com.eraport.mahad;
 
 import android.app.Activity;
 import android.app.DownloadManager;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Insets;
@@ -9,6 +10,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.MediaStore;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -31,6 +33,12 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 public class MainActivity extends Activity {
 
@@ -269,31 +277,101 @@ public class MainActivity extends Activity {
         webView.setDownloadListener(new DownloadListener() {
             @Override
             public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
-                try {
-                    DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-                    String cookies = CookieManager.getInstance().getCookie(url);
-                    if (cookies != null) {
-                        request.addRequestHeader("Cookie", cookies);
-                    }
-                    request.addRequestHeader("User-Agent", userAgent);
-                    request.setMimeType(mimetype);
-                    String fileName = URLUtil.guessFileName(url, contentDisposition, mimetype);
-                    request.setTitle(fileName);
-                    request.setDescription("Mengunduh dokumen E-Rapor...");
-                    request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                    request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
-
-                    DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-                    if (dm != null) {
-                        dm.enqueue(request);
-                        Toast.makeText(MainActivity.this, "Mengunduh " + fileName + "...", Toast.LENGTH_LONG).show();
-                    }
-                } catch (Exception e) {
-                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                    startActivity(intent);
-                }
+                downloadFileWithCookies(url, userAgent, contentDisposition, mimetype);
             }
         });
+    }
+
+    private void downloadFileWithCookies(String urlStr, String userAgent, String contentDisposition, String mimetype) {
+        String rawName = URLUtil.guessFileName(urlStr, contentDisposition, mimetype);
+        if (urlStr.contains("/pdf") && !rawName.toLowerCase().endsWith(".pdf")) {
+            rawName = rawName.replaceAll("\\.[^.]+$", "") + ".pdf";
+        }
+        final String fileName = rawName.replaceAll("[^a-zA-Z0-9._-]", "_");
+        final String effectiveMime = (mimetype != null && !mimetype.isEmpty())
+                ? mimetype
+                : (fileName.toLowerCase().endsWith(".pdf") ? "application/pdf" : "application/octet-stream");
+
+        Toast.makeText(MainActivity.this, "Mengunduh " + fileName + "...", Toast.LENGTH_SHORT).show();
+
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(urlStr);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setInstanceFollowRedirects(true);
+                String cookies = CookieManager.getInstance().getCookie(urlStr);
+                if (cookies != null) {
+                    conn.setRequestProperty("Cookie", cookies);
+                }
+                if (userAgent != null) {
+                    conn.setRequestProperty("User-Agent", userAgent);
+                }
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(30000);
+                conn.connect();
+
+                int code = conn.getResponseCode();
+                if (code < 200 || code >= 300) {
+                    throw new Exception("HTTP " + code);
+                }
+
+                Uri savedUri = null;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+                    values.put(MediaStore.Downloads.MIME_TYPE, effectiveMime);
+                    values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    savedUri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (savedUri == null) {
+                        throw new Exception("Gagal membuat file di folder Download");
+                    }
+                    try (InputStream in = conn.getInputStream();
+                         OutputStream out = getContentResolver().openOutputStream(savedUri)) {
+                        if (out == null) throw new Exception("Output stream null");
+                        byte[] buf = new byte[8192];
+                        int len;
+                        while ((len = in.read(buf)) != -1) {
+                            out.write(buf, 0, len);
+                        }
+                    }
+                } else {
+                    File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                    if (!downloadsDir.exists()) downloadsDir.mkdirs();
+                    File outFile = new File(downloadsDir, fileName);
+                    try (InputStream in = conn.getInputStream();
+                         OutputStream out = new FileOutputStream(outFile)) {
+                        byte[] buf = new byte[8192];
+                        int len;
+                        while ((len = in.read(buf)) != -1) {
+                            out.write(buf, 0, len);
+                        }
+                    }
+                    savedUri = Uri.fromFile(outFile);
+                }
+
+                final Uri finalUri = savedUri;
+                runOnUiThread(() -> {
+                    Toast.makeText(MainActivity.this, "Berhasil diunduh ke folder Download: " + fileName, Toast.LENGTH_LONG).show();
+                    if (finalUri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        try {
+                            Intent viewIntent = new Intent(Intent.ACTION_VIEW);
+                            viewIntent.setDataAndType(finalUri, effectiveMime);
+                            viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(viewIntent);
+                        } catch (Exception ignored) {
+                            // No PDF viewer app installed; file is still saved in Downloads
+                        }
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    Toast.makeText(MainActivity.this, "Gagal mengunduh: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }).start();
     }
 
     @Override
