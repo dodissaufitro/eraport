@@ -222,6 +222,10 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
+                if (url.endsWith("/pdf") || url.contains("/pdf?") || url.endsWith(".pdf")) {
+                    downloadFileWithCookies(url, view.getSettings().getUserAgentString(), null, "application/pdf");
+                    return true;
+                }
                 if (url.startsWith("http://8.215.72.104:8082") || url.startsWith("https://")) {
                     return false;
                 }
