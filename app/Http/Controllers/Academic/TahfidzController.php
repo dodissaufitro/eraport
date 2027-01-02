@@ -254,9 +254,9 @@ class TahfidzController extends Controller
         }
 
         $schoolId = $student->school_id ?: $this->resolveSchoolId($request);
-        $school = School::findOrFail($schoolId);
-        $activeYear = $this->resolveActiveSchoolYear($schoolId);
-        $activeSemester = $this->resolveActiveSemester($schoolId);
+        $school = School::find($schoolId) ?? School::where('is_active', true)->first() ?? School::firstOrFail();
+        $activeYear = $this->resolveActiveSchoolYear($school->id);
+        $activeSemester = $this->resolveActiveSemester($school->id);
 
         $classroomId = StudentClassroom::where('student_id', $student->id)
             ->when($activeYear, fn ($q) => $q->where('school_year_id', $activeYear->id))
@@ -278,7 +278,7 @@ class TahfidzController extends Controller
             ->first();
 
         $logoPath = public_path('images/logo-mahad.png');
-        $logoBase64 = file_exists($logoPath)
+        $logoBase64 = extension_loaded('gd') && file_exists($logoPath)
             ? 'data:image/png;base64,'.base64_encode(file_get_contents($logoPath))
             : null;
 
